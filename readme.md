@@ -35,6 +35,30 @@ Opsi `+short` meringkas hasil kueri. Jika hasilnya kosong, jalankan ulang kueri 
 
 Hasil MX `0 .` disebut *null MX* dan menandakan domain tersebut tidak menerima email. [RFC 7505](https://www.rfc-editor.org/rfc/rfc7505.html#section-3)
 
+### Alur resolusi DNS
+
+Saat menjalankan `dig example.com A +short`, `dig` mengirim kueri ke resolver DNS yang dikonfigurasi di sistem. Jika cache belum berisi jawaban maupun rujukan yang masih berlaku, recursive resolver memulai pencarian dari root.
+
+```mermaid
+sequenceDiagram
+    participant Client as Klien (dig)
+    participant Resolver as Recursive resolver
+    participant Root as Root name server
+    participant TLD as TLD name server (.com)
+    participant Auth as Authoritative name server
+
+    Client->>Resolver: Minta record A example.com
+    Resolver->>Root: Cari delegasi .com
+    Root-->>Resolver: Rujukan ke name server .com
+    Resolver->>TLD: Cari delegasi example.com
+    TLD-->>Resolver: Rujukan ke name server example.com
+    Resolver->>Auth: Minta record A example.com
+    Auth-->>Resolver: Record A example.com
+    Resolver-->>Client: Alamat IPv4 example.com
+```
+
+Selama TTL (*Time to Live*) jawaban masih berlaku, resolver bisa mengembalikannya langsung dari cache. Jika hanya rujukannya yang tersimpan dan masih berlaku, resolver bisa melanjutkan pencarian dari name server yang dirujuk. [Algoritma resolver DNS di RFC 1034](https://www.rfc-editor.org/rfc/rfc1034.html#section-5.3.3)
+
 ## 2. Cek data registrasi domain
 
 Cari `example.com` di layanan pencarian data registrasi ICANN. [Buka ICANN Lookup](https://lookup.icann.org/en)
